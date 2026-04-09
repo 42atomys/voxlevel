@@ -65,5 +65,5 @@ warn_unused_configs = true
 disable_error_code = ["type-arg", "no-any-return"]
 
 [[tool.mypy.overrides]]
-module = ["onnxruntime.*", "silero_vad.*"]
+module = ["onnxruntime.*", "silero_vad.*", "scipy.*"]
 ignore_missing_imports = true
