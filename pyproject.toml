@@ -1,6 +1,6 @@
 [project]
 name = "voxlevel"
-version = "0.1.0"
+version = "0.2.0"
 description = "Normalize WAV voice recordings to a consistent target dB level using AGC, VAD, and limiting"
 readme = "README.md"
 license = "MIT"
