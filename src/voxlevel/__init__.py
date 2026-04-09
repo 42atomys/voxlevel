@@ -4,7 +4,7 @@ from importlib.metadata import PackageNotFoundError, version
 
 import numpy as np
 
-__all__ = ["normalize", "__version__"]
+__all__ = ["__version__", "normalize"]
 
 try:
     __version__ = version("voxlevel")

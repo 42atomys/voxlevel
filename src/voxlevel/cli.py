@@ -64,7 +64,9 @@ def main() -> None:
 
         try:
             print(f"Processing: {filepath} -> {out_path}")
-            normalize(filepath, output=out_path, target_db=args.target_db, max_gain_db=args.max_gain_db)
+            normalize(
+                filepath, output=out_path, target_db=args.target_db, max_gain_db=args.max_gain_db
+            )
         except Exception as e:
             print(f"Error processing {filepath}: {e}", file=sys.stderr)
             failed += 1
