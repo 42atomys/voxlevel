@@ -30,6 +30,10 @@ def normalize(
     if isinstance(input, str):
         signal, sample_rate = read_wav(input)
     elif isinstance(input, np.ndarray):
+        if input.ndim != 1:
+            raise ValueError(f"input array must be 1D (mono), got {input.ndim}D")
+        if np.iscomplexobj(input):
+            raise TypeError("input array must be real-valued, got complex dtype")
         signal = input.astype(np.float64)
     else:
         raise TypeError(f"input must be a file path (str) or numpy array, got {type(input)}")
