@@ -37,6 +37,9 @@ def highpass_filter(signal: np.ndarray, sample_rate: int, cutoff_hz: float = 80.
     kernel = sinc * window
     kernel /= np.sum(kernel)
 
-    # Low-pass via convolution, then subtract for high-pass
-    low_passed = np.convolve(signal, kernel, mode="same")
+    # Low-pass via convolution with edge-padding to avoid boundary artifacts
+    pad_len = n // 2
+    padded = np.pad(signal, pad_len, mode="edge")
+    low_passed_padded = np.convolve(padded, kernel, mode="same")
+    low_passed = low_passed_padded[pad_len:-pad_len]
     return signal - low_passed

@@ -144,10 +144,10 @@ def _smooth_bidirectional(
     sample_rate: int,
     window_ms: float,
 ) -> np.ndarray:
-    """Apply bidirectional (non-causal) smoothing using a moving average.
+    """Apply zero-phase smoothing using a symmetric moving average.
 
-    Forward pass + backward pass averaged together eliminates any phase delay,
-    giving perfectly symmetric smoothing.
+    A symmetric (boxcar) FIR kernel is inherently zero-phase, so a single
+    convolution pass is sufficient. Edge-padding prevents boundary artifacts.
     """
     window_samples = max(1, int(sample_rate * window_ms / 1000.0))
 
@@ -157,12 +157,6 @@ def _smooth_bidirectional(
     pad = window_samples
     padded = np.pad(gain, pad, mode="edge")
 
-    # Forward pass
-    forward = np.convolve(padded, kernel, mode="same")
-    # Backward pass
-    backward = np.convolve(padded[::-1], kernel, mode="same")[::-1]
-
-    # Average both passes
-    smoothed = (forward + backward) / 2.0
+    smoothed = np.convolve(padded, kernel, mode="same")
 
     return smoothed[pad:-pad]

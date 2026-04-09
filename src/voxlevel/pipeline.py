@@ -24,7 +24,7 @@ def process(
     Pipeline:
         1. DC removal
         2. High-pass filter (remove wind, handling noise, plosives)
-        3. VAD detection (Silero-VAD)
+        3. VAD detection (Silero-VAD ONNX)
         4. AGC: compute gain envelope targeting target_db RMS
         5. Apply gain envelope
         6. Lookahead limiter at target_db (prevents peaks from exceeding target)
@@ -32,6 +32,20 @@ def process(
     The AGC and limiter both target the same level. The AGC brings quiet
     speech up, and the limiter pulls loud peaks down. Together they compress
     the dynamic range so all speech sits close to target_db.
+
+    Args:
+        signal: 1D float64 audio signal in [-1, 1].
+        sample_rate: Sample rate in Hz (8000 or 16000).
+        target_db: Target output RMS level in dB (default: -6.0).
+        max_gain_db: Maximum gain boost in dB (default: 30.0).
+        highpass_cutoff_hz: High-pass filter cutoff frequency (default: 80.0).
+        rms_window_ms: Sliding RMS window size in ms (default: 400.0).
+        smooth_window_ms: Bidirectional gain smoothing window in ms (default: 200.0).
+        lookahead_ms: Limiter lookahead duration in ms (default: 5.0).
+        limiter_release_ms: Limiter release time constant in ms (default: 50.0).
+
+    Returns:
+        Processed float64 signal, same length as input.
     """
     if len(signal) == 0:
         return signal.copy()
