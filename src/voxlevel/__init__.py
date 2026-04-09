@@ -1,10 +1,12 @@
-"""voxlevel: Normalize WAV voice recordings to a consistent target dB level."""
+"""voxlevel: Normalize WAV or PCM voice recordings to a consistent target dB level."""
 
 from importlib.metadata import PackageNotFoundError, version
 
 import numpy as np
 
-__all__ = ["__version__", "normalize"]
+from voxlevel.io import AudioFormat
+
+__all__ = ["AudioFormat", "__version__", "normalize"]
 
 try:
     __version__ = version("voxlevel")
@@ -21,13 +23,16 @@ def normalize(
     max_gain_db: float = 30.0,
     **kwargs: float,
 ) -> np.ndarray:
-    """Normalize a WAV file or raw float audio to a consistent target dB level.
+    """Normalize a WAV or PCM file, or raw float audio, to a consistent target dB level.
 
     Args:
-        source: Path to a WAV file, or a 1D numpy float array of samples in [-1, 1].
-        output: If provided, write the result to this WAV file path.
-        sample_rate: Sample rate in Hz. Only used when source is a numpy array.
-            Ignored when source is a file path (read from the WAV header).
+        source: Path to a WAV or PCM file, or a 1D numpy float array of samples
+            in [-1, 1]. Format is detected from the file extension (.wav / .pcm).
+        output: If provided, write the result to this file path. Format is
+            detected from the extension. For file-to-file, use the same extension
+            as the input to preserve format.
+        sample_rate: Sample rate in Hz. Used when source is a numpy array or a
+            PCM file (which has no header). Ignored for WAV input (read from header).
         target_db: Target output level in dB (default: -6.0). Both the AGC
             and limiter target this level for maximum leveling consistency.
         max_gain_db: Maximum gain boost in dB to prevent noise explosion (default: 30.0).
@@ -38,11 +43,11 @@ def normalize(
     Returns:
         Processed audio as float64 numpy array.
     """
-    from voxlevel.io import read_wav, write_wav
+    from voxlevel.io import read_audio, write_audio
     from voxlevel.pipeline import process
 
     if isinstance(source, str):
-        signal, sample_rate = read_wav(source)
+        signal, sample_rate = read_audio(source, sample_rate)
     elif isinstance(source, np.ndarray):
         if source.ndim != 1:
             raise ValueError(f"source array must be 1D (mono), got {source.ndim}D")
@@ -59,6 +64,6 @@ def normalize(
     )
 
     if output is not None:
-        write_wav(output, result, sample_rate)
+        write_audio(output, result, sample_rate)
 
     return result

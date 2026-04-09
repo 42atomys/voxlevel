@@ -20,3 +20,12 @@ def tmp_wav(tmp_path, tone_16k) -> str:
     path = str(tmp_path / "test.wav")
     write_wav(path, tone_16k, 16000)
     return path
+
+
+@pytest.fixture
+def tmp_pcm(tmp_path, tone_16k) -> str:
+    from voxlevel.io import write_pcm
+
+    path = str(tmp_path / "test.pcm")
+    write_pcm(path, tone_16k, 16000)
+    return path

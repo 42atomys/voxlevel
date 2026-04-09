@@ -46,6 +46,28 @@ class TestNormalize:
         with pytest.raises(TypeError, match="file path"):
             voxlevel.normalize(42)
 
+    def test_from_pcm_file(self, tmp_pcm):
+        result = voxlevel.normalize(tmp_pcm)
+        assert isinstance(result, np.ndarray)
+        assert len(result) > 0
+
+    def test_writes_pcm_output(self, tmp_pcm, tmp_path):
+        out_path = str(tmp_path / "out.pcm")
+        voxlevel.normalize(tmp_pcm, out_path)
+        from voxlevel.io import read_pcm
+
+        signal, sr = read_pcm(out_path)
+        assert len(signal) > 0
+        assert sr == 16000
+
+    def test_array_to_pcm_output(self, tone_16k, tmp_path):
+        out_path = str(tmp_path / "out.pcm")
+        voxlevel.normalize(tone_16k, out_path, sample_rate=16000)
+        from voxlevel.io import read_pcm
+
+        signal, sr = read_pcm(out_path)
+        assert len(signal) == len(tone_16k)
+
     def test_version_exists(self):
         assert hasattr(voxlevel, "__version__")
         assert isinstance(voxlevel.__version__, str)

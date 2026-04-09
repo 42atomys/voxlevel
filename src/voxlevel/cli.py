@@ -7,12 +7,12 @@ import sys
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="voxlevel",
-        description="Normalize WAV voice recordings to a consistent target dB level.",
+        description="Normalize WAV or PCM voice recordings to a consistent target dB level.",
     )
     parser.add_argument(
         "input",
         nargs="+",
-        help="Input WAV file(s). Supports glob patterns.",
+        help="Input WAV or PCM file(s). Supports glob patterns.",
     )
     parser.add_argument(
         "-o",
