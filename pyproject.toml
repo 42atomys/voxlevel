@@ -2,8 +2,23 @@
 name = "voxlevel"
 version = "0.1.0"
 description = "Normalize WAV voice recordings to a consistent target dB level using AGC, VAD, and limiting"
-readme = "CLAUDE.md"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.10"
+keywords = ["audio", "normalization", "agc", "vad", "voice", "wav", "volume", "leveling"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Sound/Audio :: Analysis",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Typing :: Typed",
+]
 dependencies = [
     "numpy>=1.24",
     "silero-vad>=5.1,<7",
