@@ -26,6 +26,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.9",
+    "mypy>=1.10",
+]
 benchmark = [
     "hpss-voice-denoiser",
     "scipy",
@@ -40,3 +45,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/voxlevel"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
