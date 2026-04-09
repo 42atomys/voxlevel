@@ -1,8 +1,11 @@
 """WAV file I/O: reading and writing 16-bit mono 16kHz PCM."""
 
+import logging
 import wave
 
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 
 def read_wav(path: str) -> tuple[np.ndarray, int]:
@@ -35,5 +38,12 @@ def write_wav(path: str, signal: np.ndarray, sample_rate: int) -> None:
 
 def float_to_int16(signal: np.ndarray) -> np.ndarray:
     """Convert a float64 signal (in [-1, 1]) to int16 PCM."""
+    peak = float(np.max(np.abs(signal)))
+    if peak > 1.0:
+        logger.warning(
+            "Signal peak %.3f exceeds 1.0 and will be clipped. "
+            "Consider lowering target_db.",
+            peak,
+        )
     clipped = np.clip(signal, -1.0, 1.0)
     return (clipped * 32767.0).astype(np.int16)
