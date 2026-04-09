@@ -1,0 +1,29 @@
+[project]
+name = "voxlevel"
+version = "0.1.0"
+description = "Normalize WAV voice recordings to a consistent target dB level using AGC, VAD, and limiting"
+readme = "CLAUDE.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24,<2",
+    "silero-vad>=5.1",
+    "onnxruntime>=1.16,<1.24",
+    "torch>=2.0,<=2.2.2",
+    "torchaudio>=2.0,<=2.2.2",
+]
+
+[project.optional-dependencies]
+benchmark = [
+    "hpss-voice-denoiser",
+    "scipy",
+]
+
+[project.scripts]
+voxlevel = "voxlevel.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/voxlevel"]
