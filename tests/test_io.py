@@ -1,5 +1,3 @@
-"""Tests for WAV I/O operations."""
-
 import numpy as np
 import pytest
 
@@ -41,24 +39,19 @@ class TestReadWavValidation:
 
 class TestFloatToInt16:
     def test_zero_stays_zero(self):
-        result = float_to_int16(np.array([0.0]))
-        assert result[0] == 0
+        assert float_to_int16(np.array([0.0]))[0] == 0
 
     def test_positive_full_scale(self):
-        result = float_to_int16(np.array([1.0]))
-        assert result[0] == 32767
+        assert float_to_int16(np.array([1.0]))[0] == 32767
 
     def test_negative_full_scale(self):
-        result = float_to_int16(np.array([-1.0]))
-        assert result[0] == -32767
+        assert float_to_int16(np.array([-1.0]))[0] == -32767
 
     def test_clips_above_one(self):
-        result = float_to_int16(np.array([1.5]))
-        assert result[0] == 32767
+        assert float_to_int16(np.array([1.5]))[0] == 32767
 
     def test_clips_below_minus_one(self):
-        result = float_to_int16(np.array([-1.5]))
-        assert result[0] == -32767
+        assert float_to_int16(np.array([-1.5]))[0] == -32767
 
     def test_clipping_logs_warning(self, caplog):
         import logging

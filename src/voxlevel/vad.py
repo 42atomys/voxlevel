@@ -1,9 +1,4 @@
-"""Voice Activity Detection using Silero-VAD ONNX model.
-
-Loads the ONNX model bundled with the silero-vad package and runs inference
-via onnxruntime. This avoids importing silero-vad's Python code (which
-pulls in torch) while still using the same trained model.
-"""
+"""Silero-VAD ONNX inference without importing silero-vad's Python code (which pulls in torch)."""
 
 from __future__ import annotations
 
@@ -19,7 +14,6 @@ _session: onnxruntime.InferenceSession | None = None
 
 
 def _get_session() -> onnxruntime.InferenceSession:
-    """Lazily load the Silero VAD ONNX model (thread-safe)."""
     global _session
     if _session is not None:
         return _session
@@ -47,13 +41,7 @@ def _run_model(
     context: np.ndarray,
     sample_rate: int,
 ) -> tuple[float, np.ndarray, np.ndarray]:
-    """Run a single inference step on a 512-sample chunk.
-
-    Returns (speech_probability, new_state, new_context).
-    """
     context_size = 64 if sample_rate == 16000 else 32
-
-    # Prepend context to chunk: shape [1, context_size + chunk_size]
     x = np.concatenate([context, chunk.reshape(1, -1)], axis=1).astype(np.float32)
 
     ort_inputs = {
@@ -69,19 +57,7 @@ def _run_model(
 
 
 def detect_speech(signal: np.ndarray, sample_rate: int) -> np.ndarray:
-    """Return a boolean mask (per-sample) indicating speech activity.
-
-    Uses the Silero-VAD ONNX model to compute per-chunk speech probabilities,
-    then applies threshold-based detection with hysteresis to identify speech
-    segments.
-
-    Args:
-        signal: 1D float audio signal.
-        sample_rate: Must be 8000 or 16000.
-
-    Returns:
-        Boolean array of same length as signal, True where speech is detected.
-    """
+    """Return a per-sample boolean mask indicating speech activity."""
     if sample_rate not in _SAMPLE_RATES:
         raise ValueError(
             f"voxlevel requires {_SAMPLE_RATES} Hz audio, got {sample_rate} Hz"
@@ -116,12 +92,7 @@ def _get_speech_timestamps(
     min_silence_duration_ms: int = 100,
     speech_pad_ms: int = 30,
 ) -> list[dict[str, int]]:
-    """Detect speech segments and return their sample-level boundaries.
-
-    Reimplements silero-vad's get_speech_timestamps in pure numpy, covering
-    the subset of features voxlevel needs (no max_speech_duration, no
-    visualization, no seconds output).
-    """
+    """Reimplements silero-vad's get_speech_timestamps in pure numpy."""
     session = _get_session()
     window_size = 512 if sample_rate == 16000 else 256
     context_size = 64 if sample_rate == 16000 else 32
@@ -132,7 +103,6 @@ def _get_speech_timestamps(
 
     audio_length = len(audio)
 
-    # -- Compute per-chunk speech probabilities --
     state = np.zeros((2, 1, 128), dtype=np.float32)
     context = np.zeros((1, context_size), dtype=np.float32)
     speech_probs: list[float] = []
@@ -144,7 +114,7 @@ def _get_speech_timestamps(
         prob, state, context = _run_model(session, chunk, state, context, sample_rate)
         speech_probs.append(prob)
 
-    # -- Find speech segments via threshold + hysteresis --
+    # Threshold with hysteresis
     triggered = False
     speeches: list[dict[str, int]] = []
     current_speech: dict[str, int] = {}
@@ -175,12 +145,11 @@ def _get_speech_timestamps(
             temp_end = 0
             triggered = False
 
-    # Handle speech that extends to the end of the audio
     if current_speech and (audio_length - current_speech["start"]) > min_speech_samples:
         current_speech["end"] = audio_length
         speeches.append(current_speech)
 
-    # -- Apply padding --
+    # Pad speech boundaries
     for i, speech in enumerate(speeches):
         if i == 0:
             speech["start"] = int(max(0, speech["start"] - speech_pad_samples))

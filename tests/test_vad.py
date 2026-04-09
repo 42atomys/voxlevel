@@ -1,5 +1,3 @@
-"""Tests for Voice Activity Detection."""
-
 import numpy as np
 import pytest
 

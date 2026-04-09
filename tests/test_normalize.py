@@ -1,5 +1,3 @@
-"""Tests for the public normalize() API."""
-
 import numpy as np
 import pytest
 

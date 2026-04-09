@@ -1,5 +1,3 @@
-"""Main processing pipeline: ties together filters, VAD, AGC, and limiter."""
-
 import numpy as np
 
 from voxlevel.agc import compute_gain_envelope
@@ -20,14 +18,6 @@ def process(
     limiter_release_ms: float = 50.0,
 ) -> np.ndarray:
     """Run the full normalization pipeline on a float64 signal.
-
-    Pipeline:
-        1. DC removal
-        2. High-pass filter (remove wind, handling noise, plosives)
-        3. VAD detection (Silero-VAD ONNX)
-        4. AGC: compute gain envelope targeting target_db RMS
-        5. Apply gain envelope
-        6. Lookahead limiter at target_db (prevents peaks from exceeding target)
 
     The AGC and limiter both target the same level. The AGC brings quiet
     speech up, and the limiter pulls loud peaks down. Together they compress
@@ -50,14 +40,11 @@ def process(
     if len(signal) == 0:
         return signal.copy()
 
-    # Preprocessing
     signal = remove_dc(signal)
     signal = highpass_filter(signal, sample_rate, cutoff_hz=highpass_cutoff_hz)
 
-    # VAD
     speech_mask = detect_speech(signal, sample_rate)
 
-    # AGC
     gain_envelope = compute_gain_envelope(
         signal,
         sample_rate,
@@ -69,7 +56,6 @@ def process(
     )
     signal = signal * gain_envelope
 
-    # Limiter (prevents peaks from exceeding target)
     signal = lookahead_limiter(
         signal,
         sample_rate,

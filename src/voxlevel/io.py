@@ -1,5 +1,3 @@
-"""WAV file I/O: reading and writing 16-bit mono 16kHz PCM."""
-
 import logging
 import wave
 
@@ -37,7 +35,6 @@ def write_wav(path: str, signal: np.ndarray, sample_rate: int) -> None:
 
 
 def float_to_int16(signal: np.ndarray) -> np.ndarray:
-    """Convert a float64 signal (in [-1, 1]) to int16 PCM."""
     if len(signal) == 0:
         return np.array([], dtype=np.int16)
     peak = float(np.max(np.abs(signal)))

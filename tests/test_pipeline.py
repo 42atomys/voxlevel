@@ -1,5 +1,3 @@
-"""Tests for the processing pipeline."""
-
 import numpy as np
 
 from voxlevel.pipeline import process
@@ -23,7 +21,6 @@ class TestProcess:
         assert np.max(np.abs(result)) < 0.01
 
     def test_custom_parameters(self, tone_16k):
-        """Verify custom DSP parameters are accepted without error."""
         result = process(
             tone_16k,
             16000,

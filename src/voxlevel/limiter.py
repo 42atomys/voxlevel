@@ -1,5 +1,3 @@
-"""Lookahead brick-wall limiter to prevent clipping."""
-
 import numpy as np
 
 
@@ -10,54 +8,43 @@ def lookahead_limiter(
     lookahead_ms: float = 5.0,
     release_ms: float = 50.0,
 ) -> np.ndarray:
-    """Apply a lookahead limiter that prevents the signal from exceeding threshold_db.
+    """Prevent the signal from exceeding threshold_db.
 
-    The lookahead allows the limiter to start reducing gain before the peak
-    arrives, producing smoother gain reduction and less distortion than a
-    sample-by-sample clipper.
+    The lookahead propagates gain reduction backward so limiting starts
+    before the peak arrives, reducing transient distortion.
     """
     if len(signal) == 0:
         return signal.copy()
 
-    threshold_linear = 10.0 ** (threshold_db / 20.0)
-    lookahead_samples = int(sample_rate * lookahead_ms / 1000.0)
+    threshold = 10.0 ** (threshold_db / 20.0)
+    lookahead = int(sample_rate * lookahead_ms / 1000.0)
     release_coeff = np.exp(-1.0 / (sample_rate * release_ms / 1000.0))
 
     abs_signal = np.abs(signal)
-
-    # Vectorized gain reduction computation
     gain_reduction = np.where(
-        abs_signal > threshold_linear,
-        threshold_linear / np.maximum(abs_signal, 1e-10),
+        abs_signal > threshold,
+        threshold / np.maximum(abs_signal, 1e-10),
         1.0,
     )
 
-    # Lookahead: use a minimum filter over a forward window
-    # This propagates gain reduction backward so limiting starts early
+    # Lookahead: minimum filter over a forward window
     from numpy.lib.stride_tricks import sliding_window_view
 
-    if lookahead_samples > 1 and lookahead_samples < len(gain_reduction):
-        padded = np.pad(gain_reduction, (0, lookahead_samples), mode="edge")
-        windows = sliding_window_view(padded, lookahead_samples + 1)
+    if lookahead > 1 and lookahead < len(gain_reduction):
+        padded = np.pad(gain_reduction, (0, lookahead), mode="edge")
+        windows = sliding_window_view(padded, lookahead + 1)
         gain_reduction = np.min(windows[: len(gain_reduction)], axis=1)
 
-    # No limiting needed: skip the release smoothing entirely
     if np.all(gain_reduction >= 1.0 - 1e-10):
         return signal.copy()
 
-    # Smooth the gain reduction: attack is instant, release is exponential.
-    # Equivalent to: y[n] = min(x[n], alpha * y[n-1] + (1-alpha) * x[n])
+    # Instant attack, exponential release: y[n] = min(x[n], a*y[n-1] + (1-a)*x[n])
     smoothed = _smooth_release(gain_reduction, release_coeff)
 
     return signal * smoothed
 
 
 def _smooth_release(gain_reduction: np.ndarray, release_coeff: float) -> np.ndarray:
-    """Apply instant-attack, exponential-release envelope smoothing.
-
-    Uses scipy.signal.lfilter (C-speed) when available with an iterative
-    fixed-point approach. Falls back to a Python loop otherwise.
-    """
     try:
         return _smooth_release_lfilter(gain_reduction, release_coeff)
     except ImportError:
@@ -65,12 +52,7 @@ def _smooth_release(gain_reduction: np.ndarray, release_coeff: float) -> np.ndar
 
 
 def _smooth_release_lfilter(gain_reduction: np.ndarray, release_coeff: float) -> np.ndarray:
-    """Vectorized release smoothing using scipy.signal.lfilter.
-
-    The instant-attack + exponential-release envelope is computed via
-    iterative fixed-point: apply the release IIR filter, then enforce
-    the attack constraint with np.minimum. Converges in 2-3 passes.
-    """
+    # Iterative fixed-point: lfilter for release, np.minimum for attack (2-3 passes)
     from scipy.signal import lfilter, lfilter_zi
 
     b = np.array([1.0 - release_coeff])
@@ -89,7 +71,6 @@ def _smooth_release_lfilter(gain_reduction: np.ndarray, release_coeff: float) ->
 
 
 def _smooth_release_loop(gain_reduction: np.ndarray, release_coeff: float) -> np.ndarray:
-    """Fallback Python loop for release smoothing (no scipy)."""
     smoothed = np.empty_like(gain_reduction)
     smoothed[0] = gain_reduction[0]
     for i in range(1, len(gain_reduction)):

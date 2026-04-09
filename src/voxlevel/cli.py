@@ -1,5 +1,3 @@
-"""CLI entry point for voxlevel."""
-
 import argparse
 import glob
 import os
@@ -36,7 +34,6 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    # Expand globs (with recursive support for **)
     input_files: list[str] = []
     for pattern in args.input:
         expanded = glob.glob(pattern, recursive=True)
@@ -48,7 +45,6 @@ def main() -> None:
         print("Error: no input files found.", file=sys.stderr)
         sys.exit(1)
 
-    # Determine output mode: directory if multiple files or output is an existing dir
     is_dir_output = len(input_files) > 1 or os.path.isdir(args.output)
     if is_dir_output:
         os.makedirs(args.output, exist_ok=True)
